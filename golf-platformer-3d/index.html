@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golf Explorer 3D — Prototype Mécaniques & 5 Clubs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <!-- HUD Haut-Gauche : Terrain, Vitesse et Contrôles -->
+  <div class="hud-top-left">
+    <div class="hud-row">
+      <div id="terrain-pill" class="glass-pill">
+        <span class="terrain-dot"></span>
+        <span id="terrain-name">Fairway</span>
+        <span id="terrain-mult">Vitesse ×1.00</span>
+      </div>
+      <div class="glass-pill telemetry-pill">
+        <div class="speed-box">
+          <span id="speed-value">0.0</span>
+          <span class="unit">m/s</span>
+        </div>
+        <span id="ball-status">Au sol</span>
+      </div>
+      <div id="checkpoint-pill" class="glass-pill checkpoint-pill" title="Point de passage actif">
+        <span>🚩</span>
+        <span id="checkpoint-name">Hub Central</span>
+      </div>
+      <div id="npcs-pill" class="glass-pill npcs-pill" title="Balles PNJ sauvées (toutes = Niveau suivant)">
+        <span>😊</span>
+        <span id="npcs-count">0 / 8</span>
+      </div>
+      <div id="gold-tees-pill" class="glass-pill gold-tees-pill" title="Tees en Or (monnaie boutique Planeurs · 5 par monde)">
+        <span>🌟</span>
+        <span id="gold-tees-count">0 (0/5)</span>
+      </div>
+      <div id="tees-pill" class="glass-pill tees-pill" title="Tees en fer collectés (tous = Clubs en Or)">
+        <span>📍</span>
+        <span id="tees-count">0 / 24</span>
+      </div>
+      <div id="enemies-pill" class="glass-pill enemies-pill" title="Ennemis vaincus (Curling au Rodéo · Billard hors du niveau)">
+        <span>🎯</span>
+        <span id="enemies-count">0 / 8</span>
+      </div>
+      <div id="gamepad-pill" class="glass-pill gamepad-pill" style="display: none;" title="Manette active">
+        <span>🎮</span>
+        <span>Manette</span>
+      </div>
+    </div>
+
+    <div id="controls-mini" class="glass-pill controls-mini">
+      <kbd>ZQSD</kbd> Rouler · <kbd>Shift</kbd> Sprint · <kbd>Espace</kbd> Saut · <kbd>G</kbd> Planeur · <kbd>1–5</kbd> Clubs
+    </div>
+  </div>
+
+  <!-- HUD Haut-Droite : Actions rapides -->
+  <div class="hud-top-right">
+    <button id="btn-skins" class="hud-btn skins-btn" title="Ouvrir le vestiaire balles, clubs & planeurs (K)">🎨 Skins <span id="skins-count">0/2</span> [K]</button>
+    <button id="btn-sound" class="hud-btn">🔊 Son</button>
+    <button id="btn-respawn" class="hud-btn" title="Retour au dernier point de passage (Backspace)">↺ Checkpoint</button>
+    <button id="btn-tuning" class="hud-btn primary">⚙ Réglages [Tab]</button>
+  </div>
+
+  <!-- Bannière dynamique de feedback / combo -->
+  <div id="callout-banner"></div>
+
+  <!-- Invite d'interaction avec la Quille de Bowling Marchande -->
+  <button id="shop-prompt" class="shop-prompt">
+    <span class="shop-prompt-icon">🎳</span>
+    <span id="shop-prompt-text">Quille Marchande · Ouvrir la Boutique Planeurs [Entrée]</span>
+  </button>
+
+  <!-- Aide contextuelle des zones d'apprentissage -->
+  <div id="zone-help-banner" class="zone-help-banner">
+    <span id="zone-help-icon" class="zone-help-icon">⛳</span>
+    <div class="zone-help-content">
+      <div id="zone-help-title" class="zone-help-title">Zone d'apprentissage</div>
+      <div id="zone-help-text" class="zone-help-text"></div>
+    </div>
+  </div>
+
+  <!-- HUD Bas-Centre : Jauge Planeur + Mini-icônes des 5 Clubs -->
+  <div class="hud-bottom">
+    <div id="glider-hud" class="glider-hud">
+      <span id="glider-hud-icon">🛸</span>
+      <span id="glider-hud-label">Planeur · Propulseur</span>
+      <div class="glider-bar-track">
+        <div id="glider-bar-fill" class="glider-bar-fill"></div>
+      </div>
+      <span id="glider-time-text">3.0s</span>
+      <span id="glider-key-pill" class="glider-key-pill">G</span>
+    </div>
+    <div id="club-bar" class="club-bar-compact"></div>
+    <div id="lock-hint">Glissez la souris (ou double-cliquez) pour tourner la caméra · [Tab] réglages · [K] skins</div>
+  </div>
+
+  <!-- Panneau de Réglages en Direct -->
+  <aside id="tuning-drawer">
+    <div class="drawer-header">
+      <h2>⚙ Labo Mécaniques (Temps Réel)</h2>
+      <button id="btn-close-drawer" class="close-btn" title="Fermer">✕</button>
+    </div>
+
+    <div class="warp-section">
+      <div class="warp-title">Téléportation rapide vers les zones de test</div>
+      <div id="warp-buttons"></div>
+    </div>
+
+    <div class="tuning-tabs">
+      <button class="tuning-tab active" data-tab="physics">Balle</button>
+      <button class="tuning-tab" data-tab="clubs">5 Clubs</button>
+      <button class="tuning-tab" data-tab="glider">Planeur</button>
+      <button class="tuning-tab" data-tab="terrains">Terrains</button>
+    </div>
+
+    <div id="tuning-body"></div>
+
+    <div class="drawer-footer">
+      <button id="btn-reset-config">↺ Par défaut</button>
+      <button id="btn-export-config">📋 Copier JSON</button>
+    </div>
+  </aside>
+
+  <!-- Menu d'équipement des Skins (Balle, Clubs & Planeur) -->
+  <div id="skins-modal" class="modal-backdrop">
+    <div class="skins-panel">
+      <div class="skins-header">
+        <div>
+          <h2>🎨 Skins — Balle, Yeux, Clubs, Planeur &amp; Traînée</h2>
+          <p class="skins-subtitle">Personnalise ta balle, ses yeux (Points de Compétence), tes clubs, ton planeur et ta traînée.</p>
+        </div>
+        <button id="btn-close-skins" class="close-btn" title="Fermer (K / Échap)">✕</button>
+      </div>
+
+      <div class="skins-tabs">
+        <button class="skins-tab active" data-skintab="balls">⚪ Balle</button>
+        <button class="skins-tab" data-skintab="eyes">👀 Yeux</button>
+        <button class="skins-tab" data-skintab="clubs">🏌️ Clubs</button>
+        <button class="skins-tab" data-skintab="gliders">🪂 Planeur</button>
+        <button class="skins-tab" data-skintab="trails">✨ Traînée</button>
+      </div>
+
+      <div id="skins-grid" class="skins-grid"></div>
+
+      <div class="skins-footer">
+        <span id="skins-progress-text" class="skins-progress">Balles : 0/8 · Or : 0/5 · Fer : 0/24</span>
+        <button id="btn-reset-skins" class="hud-btn small-btn" title="Remettre les collectibles & PNJ sur la map">↺ Réinitialiser la collection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Niveau Terminé (après avoir sauvé toutes les balles PNJ) -->
+  <div id="level-complete-modal" class="modal-backdrop">
+    <div class="level-complete-card">
+      <div class="lc-trophy">🏆</div>
+      <h2>Monde Test Terminé !</h2>
+      <p class="lc-sub">Toutes les balles PNJ ont été sauvées — le passage vers le niveau suivant est ouvert !</p>
+      <div id="lc-stats" class="lc-stats"></div>
+      <button id="btn-close-lc" class="hud-btn primary lc-btn">Continuer l'exploration</button>
+    </div>
+  </div>
+
+  <!-- Three.js r147 (fonctionne en file:// comme en http://localhost) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/skins.js"></script>
+  <script src="js/glider.js"></script>
+  <script src="js/trail.js"></script>
+  <script src="js/eyes.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/clubs.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/enemies.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/gamepad.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
